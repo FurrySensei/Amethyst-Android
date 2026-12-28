@@ -41,6 +41,35 @@ public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;
+    private final androidx.activity.result.ActivityResultLauncher<String[]> mBgPicker =
+    registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(), uri -> {
+        if (uri == null || getContext() == null) return;
+        try (java.io.InputStream in = requireContext().getContentResolver().openInputStream(uri);
+             java.io.OutputStream out = new java.io.FileOutputStream(bgFile())) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } catch (java.io.IOException e) {
+            return;
+        }
+        applyBg(getView());
+    });
+
+private File bgFile() {
+    return new File(requireContext().getFilesDir(), "custom_bg");
+}
+
+private void applyBg(View view) {
+    if (view == null || !bgFile().exists()) return;
+    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+    o.inJustDecodeBounds = true;
+    android.graphics.BitmapFactory.decodeFile(bgFile().getPath(), o);
+    o.inSampleSize = 1;
+    while (Math.max(o.outWidth, o.outHeight) / o.inSampleSize > 2000) o.inSampleSize *= 2;
+    o.inJustDecodeBounds = false;
+    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(bgFile().getPath(), o);
+    if (b != null) view.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), b));
+}
 
     public MainMenuFragment(){
         super(R.layout.fragment_launcher);
@@ -70,7 +99,16 @@ public class MainMenuFragment extends Fragment {
             });
         } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
-
+applyBg(view);
+mCustomControlButton.setOnLongClickListener(v -> {
+    mBgPicker.launch(new String[]{"image/*"});
+    return true;
+});
+mShareLogsButton.setOnLongClickListener(v -> {
+    bgFile().delete();
+    view.setBackgroundResource(R.drawable.maunt_bg);
+    return true;
+});
         mPlayButton.setOnClickListener(v -> {
             if (Tools.hasMods("sodium") && !(LauncherPreferences.DEFAULT_PREF.getBoolean("sodium_override", false))) {
                 AlertDialog sodiumWarningDialog = new AlertDialog.Builder(requireContext())
