@@ -100,6 +100,9 @@ private void applyBg(View view) {
         } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 applyBg(view);
+        View bgButton = view.findViewById(R.id.change_bg_button);
+if (bgButton != null) bgButton.setOnClickListener(v ->
+    mBgPicker.launch(new String[]{"image/*"}));
 mCustomControlButton.setOnLongClickListener(v -> {
     mBgPicker.launch(new String[]{"image/*"});
     return true;
