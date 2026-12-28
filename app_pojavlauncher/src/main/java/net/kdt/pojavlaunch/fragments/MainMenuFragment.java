@@ -100,16 +100,18 @@ private void applyBg(View view) {
         } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 applyBg(view);
-        View bgButton = view.findViewById(R.id.change_bg_button);
-if (bgButton != null) bgButton.setOnClickListener(v ->
-    mBgPicker.launch(new String[]{"image/*"}));
+View bgButton = view.findViewById(R.id.change_bg_button);
+if (bgButton != null) {
+    bgButton.setOnClickListener(v ->
+        mBgPicker.launch(new String[]{"image/*"}));
+    bgButton.setOnLongClickListener(v -> {
+        bgFile().delete();
+        view.setBackgroundResource(R.drawable.maunt_bg);
+        return true;
+    });
+}
 mCustomControlButton.setOnLongClickListener(v -> {
     mBgPicker.launch(new String[]{"image/*"});
-    return true;
-});
-mShareLogsButton.setOnLongClickListener(v -> {
-    bgFile().delete();
-    view.setBackgroundResource(R.drawable.maunt_bg);
     return true;
 });
         mPlayButton.setOnClickListener(v -> {
