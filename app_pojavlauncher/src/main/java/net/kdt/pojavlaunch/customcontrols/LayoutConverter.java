@@ -37,6 +37,9 @@ public class LayoutConverter {
                 if (version == 6 || version == 7) {
                     return convertV6_7Layout(layoutJobj);
                 }
+                else if (version == 9) { // MJ / Mojo layout with Android key codes
+                    return convertV9Layout(layoutJobj);
+                }
                 else if (version == 8) {
                     return Tools.GLOBAL_GSON.fromJson(jsonLayoutData, CustomControls.class);
                 }
@@ -47,6 +50,46 @@ public class LayoutConverter {
         }
     }
 
+
+    /** Turn a v9 layout into v8 by translating Android key codes to GLFW ones */
+    private static CustomControls convertV9Layout(JSONObject json) throws JSONException {
+        convertKeys(json.optJSONArray("mControlDataList"));
+        JSONArray drawers = json.optJSONArray("mDrawerDataList");
+        for (int i = 0; drawers != null && i < drawers.length(); i++) {
+            JSONObject drawer = drawers.getJSONObject(i);
+            convertKeys(new JSONArray().put(drawer.optJSONObject("properties")));
+            convertKeys(drawer.optJSONArray("buttonProperties"));
+        }
+        json.put("version", 8);
+        return Tools.GLOBAL_GSON.fromJson(json.toString(), CustomControls.class);
+    }
+
+    private static void convertKeys(JSONArray buttons) throws JSONException {
+        for (int i = 0; buttons != null && i < buttons.length(); i++) {
+            JSONObject button = buttons.optJSONObject(i);
+            if (button == null) continue;
+            JSONArray keys = button.optJSONArray("keycodes");
+            for (int k = 0; keys != null && k < keys.length(); k++) {
+                keys.put(k, toGlfw(keys.getInt(k)));
+            }
+        }
+    }
+
+    private static int toGlfw(int key) {
+        if (key < 0) return key; // launcher actions such as keyboard or menu
+        if (key >= 7 && key <= 16) return 48 + key - 7;       // 0-9
+        if (key >= 29 && key <= 54) return 65 + key - 29;     // A-Z
+        if (key >= 131 && key <= 142) return 290 + key - 131; // F1-F12
+        switch (key) {
+            case 55: return 44;   case 56: return 46;   case 57: return 342;
+            case 58: return 346;  case 59: return 340;  case 60: return 344;
+            case 61: return 258;  case 62: return 32;   case 66: return 257;
+            case 67: return 259;  case 69: return 45;   case 70: return 61;
+            case 111: return 256; case 113: return 341; case 114: return 345;
+            case 115: return 280; case 121: return 284; case 158: return 330;
+            default: return 0;
+        }
+    }
 
     /**
      * Normalize the layout to v8 from v6/7. An issue from the joystick height and position has to be fixed.
